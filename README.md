@@ -1,65 +1,47 @@
-# Qwik App ⚡️
+# rewriteRoutes Regression Reproduction (Qwik v2.0.0-beta.29)
 
-- [Qwik Docs](https://qwik.dev/)
-- [Discord](https://qwik.dev/chat)
-- [Qwik GitHub](https://github.com/QwikDev/qwik)
-- [@QwikDev](https://twitter.com/QwikDev)
-- [Vite](https://vitejs.dev/)
+This repository reproduces a regression where `rewriteRoutes` does not appear to work in `@qwik.dev/router` / `@qwik.dev/core` `2.0.0-beta.29`.
 
----
+## Problem
 
-## Project Structure
+`rewriteRoutes` is configured in `vite.config.ts` with localized prefixes and path mappings:
 
-This project is using Qwik with [QwikRouter](https://qwik.dev/docs/). QwikRouter is just an extra set of tools on top of Qwik to make it easier to build a full site, including directory-based routing, layouts, and more.
+- `en`: `contact -> contact`
+- `de`: `contact -> kontakt`
 
-Inside your project, you'll see the following directory structure:
+There is only one filesystem route:
 
-```
-├── public/
-│   └── ...
-└── src/
-    ├── components/
-    │   └── ...
-    └── routes/
-        └── ...
-```
+- `/contact`
 
-- `src/routes`: Provides the directory-based routing, which can include a hierarchy of `layout.tsx` layout files, and an `index.tsx` file as the page. Additionally, `index.ts` files are endpoints. Please see the [routing docs](https://qwik.dev/docs/routing/) for more info.
+Expected localized URLs should resolve via rewrites.
 
-- `src/components`: Recommended directory for components.
+## Reproduction
 
-- `public`: Any static assets, like images, can be placed in the public directory. Please see the [Vite public directory](https://vitejs.dev/guide/assets.html#the-public-directory) for more info.
+1. Install dependencies:
 
-## Add Integrations and deployment
+    ```bash
+    npm install
+    ```
 
-Use the `npm run qwik add` command to add additional integrations. Some examples of integrations includes: Cloudflare, Netlify or Express Server, and the [Static Site Generator (SSG)](https://qwik.dev/docs/guides/static-site-generation/).
+2. Start the dev server:
 
-```shell
-npm run qwik add # or `yarn qwik add`
-```
+    ```bash
+    npm run dev
+    ```
 
-## Development
+3. Visit the following URLs:
 
-Development mode uses [Vite's development server](https://vitejs.dev/). The `dev` command will server-side render (SSR) the output during development.
+    - `http://localhost:5173/contact`
+    - `http://localhost:5173/en/contact`
+    - `http://localhost:5173/de/kontakt`
 
-```shell
-npm start # or `yarn start`
-```
+## Observed Behavior
 
-> Note: during dev mode, Vite may request a significant number of `.js` files. This does not represent a Qwik production build.
+- `/contact` resolves successfully (`200`)
+- `/en/contact` returns `404`
+- `/de/kontakt` returns `404`
 
-## Preview
+## Expected Behavior
 
-The preview command will create a production build of the client modules, a production build of `src/entry.preview.tsx`, and run a local server. The preview server is only for convenience to preview a production build locally and should not be used as a production server.
-
-```shell
-npm run preview # or `yarn preview`
-```
-
-## Production
-
-The production build will generate client and server modules by running both client and server build commands. The build command will use Typescript to run a type check on the source code.
-
-```shell
-npm run build # or `yarn build`
-```
+- `/en/contact` should rewrite to the contact page
+- `/de/kontakt` should rewrite to the contact page
