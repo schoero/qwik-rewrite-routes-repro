@@ -1,10 +1,10 @@
-# Reproduction 1: Dynamic [lang] Route For Root Paths
+# Reproduction 3: Catch-all [...lang] Works But Is Risky
 
-This branch reproduces the suggested workaround of adding a dynamic route for root localization (`src/routes/[lang]/index.tsx`) while keeping `rewriteRoutes` for nested paths.
+This branch reproduces the catch-all workaround for root localization by using `src/routes/[...lang]/index.tsx` while keeping `rewriteRoutes` for nested localized paths.
 
 ## Goal
 
-Verify whether dynamic root routing is a complete replacement for previous behavior where `/en/` rewrote to `/`.
+Verify that catch-all can make localized root paths resolve, and document the tradeoffs.
 
 ## Setup
 
@@ -13,17 +13,15 @@ Verify whether dynamic root routing is a complete replacement for previous behav
 
 ## Config Used
 
-`vite.config.ts` keeps:
+`vite.config.ts` keeps nested rewrite mappings:
 
 - `en/contact -> contact`
 - `de/kontakt -> contact`
 
-No explicit root rewrite is configured because this is the current limitation.
-
 ## Routes In This Branch
 
 - Static root route: `/`
-- Dynamic language root route: `/:lang` via `src/routes/[lang]/index.tsx`
+- Catch-all route: `/*lang` via `src/routes/[...lang]/index.tsx`
 - Contact route: `/contact`
 
 ## What To Test
@@ -34,41 +32,32 @@ No explicit root rewrite is configured because this is the current limitation.
 - `/contact`
 - `/en/contact`
 - `/de/kontakt`
-- `/en/does-not-exist`
 - `/foo`
+- `/en/does-not-exist`
 
-## Observed Problem
+## Reproduction Point
+
+Catch-all handles localized roots, but also captures many non-localized and unknown paths.
 
 Observed on this branch:
 
-- `/` -> `200`
-- `/en` -> `404`
-- `/de` -> `404`
-- `/contact` -> `200`
-- `/en/contact` -> `200`
-- `/de/kontakt` -> `200`
-- `/en/does-not-exist` -> `200` and renders the dynamic `/:lang` page
-- `/foo` -> `200` and renders the dynamic `/:lang` page
+- `/` -> `200` (home page)
+- `/en` -> `200` (catch-all page)
+- `/de` -> `200` (catch-all page)
+- `/contact` -> `200` (contact page)
+- `/en/contact` -> `200` (contact page via rewrite)
+- `/de/kontakt` -> `200` (contact page via rewrite)
+- `/foo` -> `200` (catch-all page)
+- `/en/does-not-exist` -> `200` (catch-all page)
+- `/contact/missing` -> `200` (catch-all page)
 
-So the suggested dynamic root route does not solve localized root paths (`/en`, `/de`), while also broadening what can be matched by the dynamic route.
+This introduces conflict risk and hides routing mistakes, because routes that should likely be 404 can now resolve to a generic catch-all page.
 
-## Why This Is Not Equivalent
+## Why This Is Problematic
 
-The original rewrite behavior provided one canonical root page (`/`) with localized root aliases.
+The workaround creates the same split routing model as the dynamic approach, plus a broader match surface:
 
-With current behavior, root-localized paths are not rewritten and become `404`, even though nested rewritten paths continue to work.
+- nested localized pages are config-driven (`rewriteRoutes`)
+- root and unknown segments are catch-all filesystem-driven
 
-The dynamic workaround also introduces side effects where unrelated single-segment paths can render the dynamic page.
-
-Likely cause in this setup:
-
-- `rewriteRoutes` with prefix `en` or `de` still processes those prefixes first.
-- For `/en` and `/de`, the remaining path is empty and there is no mapping for that empty path.
-- The request fails before the filesystem dynamic root route can serve localized root URLs.
-
-The dynamic approach requires a separate route implementation and introduces split ownership:
-
-- root handled by dynamic route logic
-- nested paths handled by `rewriteRoutes`
-
-That split is the core issue reproduced in this branch.
+As route count grows, catch-all can become a silent fallback that masks missing routes and complicates route ownership.

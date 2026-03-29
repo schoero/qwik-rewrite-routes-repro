@@ -4,8 +4,9 @@ import type { DocumentHead } from "@qwik.dev/router";
 export default component$(() => {
   return (
     <main>
-      <h1>Dynamic [lang] Root Route</h1>
-      <p>This page exists only to test root localization via a dynamic segment.</p>
+      <h1>Catch-all [...lang] Root Route</h1>
+      <p>This route is used as a root-path localization workaround.</p>
+      <p>It can match one or more path segments.</p>
       <p>
         <a href="/">Back to home</a>
       </p>
@@ -14,5 +15,5 @@ export default component$(() => {
 });
 
 export const head: DocumentHead = {
-  title: "Dynamic [lang] Root Route",
+  title: "Catch-all [...lang] Root Route",
 };
