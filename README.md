@@ -1,4 +1,4 @@
-# Reproduction 1: Dynamic [lang] Route For Root Paths
+# Reproduction: Dynamic [lang] Route For Root Paths
 
 This branch reproduces the suggested workaround of adding a dynamic route for root localization (`src/routes/[lang]/index.tsx`) while keeping `rewriteRoutes` for nested paths.
 

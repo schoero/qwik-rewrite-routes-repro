@@ -8,8 +8,10 @@
  */
 import { createRenderer } from "@qwik.dev/router";
 import Root from "./root";
+import { getNotFound } from "@qwik-city-not-found-paths";
 
 export default createRenderer((opts) => {
+
   return {
     jsx: <Root />,
     options: {
