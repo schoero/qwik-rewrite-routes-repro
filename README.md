@@ -20,7 +20,7 @@ Verify that catch-all can make localized root paths resolve, and document the tr
 
 ## Routes In This Branch
 
-- Static root route: `/`
+- No static root route file (`src/routes/index.tsx` was removed)
 - Catch-all route: `/*lang` via `src/routes/[...lang]/index.tsx`
 - Contact route: `/contact`
 
@@ -41,23 +41,25 @@ Catch-all handles localized roots, but also captures many non-localized and unkn
 
 Observed on this branch:
 
-- `/` -> `200` (home page)
-- `/en` -> `200` (catch-all page)
-- `/de` -> `200` (catch-all page)
+- `/` -> `200` (catch-all route page)
+- `/en` -> `200` (catch-all route page)
+- `/de` -> `200` (catch-all route page)
 - `/contact` -> `200` (contact page)
 - `/en/contact` -> `200` (contact page via rewrite)
 - `/de/kontakt` -> `200` (contact page via rewrite)
-- `/foo` -> `200` (catch-all page)
-- `/en/does-not-exist` -> `200` (catch-all page)
-- `/contact/missing` -> `200` (catch-all page)
+- `/foo` -> `200` (catch-all route page)
+- `/en/does-not-exist` -> `200` (catch-all route page)
+- `/contact/missing` -> `200` (catch-all route page)
 
 This introduces conflict risk and hides routing mistakes, because routes that should likely be 404 can now resolve to a generic catch-all page.
 
 ## Why This Is Problematic
 
-The workaround creates the same split routing model as the dynamic approach, plus a broader match surface:
+The workaround still creates split route ownership, plus a broader match surface:
 
 - nested localized pages are config-driven (`rewriteRoutes`)
 - root and unknown segments are catch-all filesystem-driven
+
+With no static root route file, catch-all now also owns `/` directly.
 
 As route count grows, catch-all can become a silent fallback that masks missing routes and complicates route ownership.
