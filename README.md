@@ -1,4 +1,4 @@
-# Reproduction 3: Catch-all [...lang] Works But Is Risky
+# Reproduction: Catch-all [...lang] Works But Is Risky
 
 This branch reproduces the catch-all workaround for root localization by using `src/routes/[...lang]/index.tsx` while keeping `rewriteRoutes` for nested localized paths.
 
