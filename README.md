@@ -1,47 +1,74 @@
-# rewriteRoutes Regression Reproduction (Qwik v2.0.0-beta.29)
+# Reproduction 1: Dynamic [lang] Route For Root Paths
 
-This repository reproduces a regression where `rewriteRoutes` does not appear to work in `@qwik.dev/router` / `@qwik.dev/core` `2.0.0-beta.29`.
+This branch reproduces the suggested workaround of adding a dynamic route for root localization (`src/routes/[lang]/index.tsx`) while keeping `rewriteRoutes` for nested paths.
 
-## Problem
+## Goal
 
-`rewriteRoutes` is configured in `vite.config.ts` with localized prefixes and path mappings:
+Verify whether dynamic root routing is a complete replacement for previous behavior where `/en/` rewrote to `/`.
 
-- `en`: `contact -> contact`
-- `de`: `contact -> kontakt`
+## Setup
 
-There is only one filesystem route:
+1. `npm install`
+2. `npm run dev`
 
+## Config Used
+
+`vite.config.ts` keeps:
+
+- `en/contact -> contact`
+- `de/kontakt -> contact`
+
+No explicit root rewrite is configured because this is the current limitation.
+
+## Routes In This Branch
+
+- Static root route: `/`
+- Dynamic language root route: `/:lang` via `src/routes/[lang]/index.tsx`
+- Contact route: `/contact`
+
+## What To Test
+
+- `/`
+- `/en`
+- `/de`
 - `/contact`
+- `/en/contact`
+- `/de/kontakt`
+- `/en/does-not-exist`
+- `/foo`
 
-Expected localized URLs should resolve via rewrites.
+## Observed Problem
 
-## Reproduction
+Observed on this branch:
 
-1. Install dependencies:
+- `/` -> `200`
+- `/en` -> `404`
+- `/de` -> `404`
+- `/contact` -> `200`
+- `/en/contact` -> `200`
+- `/de/kontakt` -> `200`
+- `/en/does-not-exist` -> `200` and renders the dynamic `/:lang` page
+- `/foo` -> `200` and renders the dynamic `/:lang` page
 
-    ```bash
-    npm install
-    ```
+So the suggested dynamic root route does not solve localized root paths (`/en`, `/de`), while also broadening what can be matched by the dynamic route.
 
-2. Start the dev server:
+## Why This Is Not Equivalent
 
-    ```bash
-    npm run dev
-    ```
+The original rewrite behavior provided one canonical root page (`/`) with localized root aliases.
 
-3. Visit the following URLs:
+With current behavior, root-localized paths are not rewritten and become `404`, even though nested rewritten paths continue to work.
 
-    - `http://localhost:5173/contact`
-    - `http://localhost:5173/en/contact`
-    - `http://localhost:5173/de/kontakt`
+The dynamic workaround also introduces side effects where unrelated single-segment paths can render the dynamic page.
 
-## Observed Behavior
+Likely cause in this setup:
 
-- `/contact` resolves successfully (`200`)
-- `/en/contact` returns `404`
-- `/de/kontakt` returns `404`
+- `rewriteRoutes` with prefix `en` or `de` still processes those prefixes first.
+- For `/en` and `/de`, the remaining path is empty and there is no mapping for that empty path.
+- The request fails before the filesystem dynamic root route can serve localized root URLs.
 
-## Expected Behavior
+The dynamic approach requires a separate route implementation and introduces split ownership:
 
-- `/en/contact` should rewrite to the contact page
-- `/de/kontakt` should rewrite to the contact page
+- root handled by dynamic route logic
+- nested paths handled by `rewriteRoutes`
+
+That split is the core issue reproduced in this branch.

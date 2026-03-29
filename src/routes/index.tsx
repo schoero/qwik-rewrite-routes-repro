@@ -9,6 +9,9 @@ export default component$(() => {
       <h2>Base Routes</h2>
       <ul>
         <li>
+          <a href="/">/</a>
+        </li>
+        <li>
           <a href="/contact">/contact</a>
         </li>
       </ul>
@@ -16,12 +19,18 @@ export default component$(() => {
       <h2>English Routes</h2>
       <ul>
         <li>
+          <a href="/en">/en</a>
+        </li>
+        <li>
           <a href="/en/contact">/en/contact</a>
         </li>
       </ul>
 
       <h2>German Routes</h2>
       <ul>
+        <li>
+          <a href="/de">/de</a>
+        </li>
         <li>
           <a href="/de/kontakt">/de/kontakt</a>
         </li>
